@@ -1,0 +1,10 @@
+{
+  "name": "H2B Navigator",
+  "short_name": "H2B Navigator",
+  "description": "Your H-2B journey, organized from start to finish.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F7F9FC",
+  "theme_color": "#142B49",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

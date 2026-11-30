@@ -1,0 +1,102 @@
+# AGENTS.md — Persistent Project Requirements for H2B Navigator
+
+This file is the durable brief for anyone (human or agent) continuing work on
+this repository. It summarizes the non-negotiable constraints from the
+master specification. If a change conflicts with something here, stop and
+raise it rather than silently overriding it.
+
+## What this project is
+
+H2B Navigator is a bilingual (English/Turkish) web platform with two halves:
+
+1. **Public guidance platform** — anyone can learn about the H-2B temporary
+   non-agricultural worker visa program, calculate filing timelines, check
+   eligibility educationally, browse forms, and read FAQs. No login required.
+2. **Private workspace** — an authenticated, per-case collaboration space
+   shared by one employer and one or more workers, built on Supabase
+   (Postgres + Auth + RLS + Edge Functions).
+
+## Hard rules (do not violate)
+
+- **Never claim government affiliation.** Not a government site, not a law
+  firm, does not submit forms on behalf of users, does not guarantee any
+  approval, cap availability, or admission.
+- **Never fabricate**: government information, legal citations, verification
+  dates, test results, or deployment status. If something can't be verified
+  live, mark it "Verification required" / "Stale" — do not guess a plausible
+  number instead.
+- **Never store** passport numbers, SSNs, full dates of birth, passport
+  scans, government credentials, DS-160 answers, card numbers, or full USCIS
+  receipt numbers by default.
+- **No real pilot-case personal data** (Diana, Emre Talha Acur, the Lake
+  George restaurant, the historical messages in section 3 of the spec) may
+  ever appear in: public pages, public JS bundles, public JSON, demo
+  accounts, seed data, fixtures, or committed files. That information only
+  ever enters the system through an authenticated admin-driven workspace
+  initialization flow that a real operator runs by hand. Public demo data
+  must be clearly fictional (e.g. "Sunrise Diner", "Jordan Smith").
+- **RLS is the authorization boundary, not the frontend.** Every table
+  holding private data must deny by default; a role check in JS is UX only.
+- **One global "Approved" status is not allowed.** Every status must name
+  which agency/stage it refers to (DOL PWD, DOL labor certification, USCIS
+  petition, visa).
+- **Progress percentage is not an approval probability.** Always pair it
+  with the fixed disclaimer: "Progress measures completed planning and
+  application tasks. It does not represent the probability of visa
+  approval."
+- **Dates need classification.** Every date shown to a user must be tagged
+  as one of: regulatory deadline, official agency processing target,
+  historical observation, planning estimate, user-entered date, or actual
+  recorded event. Never present a planning estimate as a legal deadline.
+- **Demo mode never silently mixes with real data.** If Supabase isn't
+  configured, say so explicitly and run in a clearly labeled fictional demo
+  mode (LocalStorage only, no sensitive data). Never fall back from an
+  authenticated session to LocalStorage without telling the user.
+
+## Verified facts as of 2026-11-30 (re-verify before relying on these)
+
+- H-2B labor certification (ETA-9142B) ordinary filing window: **90 to 75
+  calendar days** before the date of need (20 CFR 655.15). Confirmed via
+  web search 2026-11-30.
+- Statutory annual cap: **66,000**, split **33,000** for first-half-of-FY
+  starts (Oct 1–Mar 31) and 33,000 for second-half (Apr 1–Sep 30). FY2026 had
+  a supplemental allocation of 64,716 additional visas (one-time, do not
+  assume it recurs). Confirmed via web search 2026-11-30, source: USCIS cap
+  count page and Federal Register.
+- I-907 premium processing fee for H-2B/R-1: **$1,780** effective for
+  requests postmarked on/after 2026-03-01 (increased from $1,685). USCIS
+  adjudicative-action commitment: 15 business days. Confirmed 2026-11-30.
+- I-129 H-2B petition (Form I-129H2B) filing fee: **$715** for petitions with
+  1–25 named beneficiaries, **$385** for unnamed-beneficiary-only petitions,
+  per the USCIS fee schedule (G-1055). A $150 H-2B/H-2A fraud prevention and
+  detection fee and the DOL ETA-9142B $10-per-worker certification fee also
+  apply. **Re-verify against the live USCIS fee schedule before anyone
+  relies on this for payment** — fee schedules change.
+
+Every other dollar figure, deadline rule, or form-edition claim in this repo
+that has not been explicitly re-verified must display "Verification
+required" rather than a fabricated number.
+
+## Architecture decisions made
+
+- Vanilla JS ES modules + Vite, no frontend framework (per spec default).
+- Hash-based client router (`src/router.js`) — keeps SPA routing working on
+  static hosts (Vercel/GitHub Pages/Cloudflare Pages) without server rewrite
+  config being mandatory, while `vercel.json` still adds a rewrite for clean
+  URLs when deployed there.
+- `src/services/*.service.js` define the data-access interface. Each has a
+  real Supabase-backed implementation and a demo (LocalStorage) backend,
+  selected by `src/config/runtime.js` based on whether Supabase env vars are
+  present (and never mixed).
+- Database schema and RLS policies live in `supabase/migrations/*.sql` as
+  plain SQL — no ORM. They are written but **not applied to any live
+  Supabase project** by this agent; a human must run them (see
+  `docs/deployment.md`).
+
+## Status of this build
+
+See `docs/acceptance-tests.md` and the final status report for what is
+implemented, what is demo-mode-only, and what still requires a human with
+Supabase/Vercel/email-provider credentials to finish. Do not mark anything
+in this repo's docs as "deployed" or "tested in production" unless it
+actually was.
