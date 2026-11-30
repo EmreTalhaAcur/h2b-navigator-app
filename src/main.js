@@ -1,13 +1,12 @@
 import './styles/base.css';
 import './styles/components.css';
 
-import { registerRoute, startRouter } from './router.js';
-import { renderHomePage } from './pages/public/home.js';
+import { registerRoute, startRouter, navigate } from './router.js';
+import { renderDashboardPage } from './pages/dashboard.js';
 import { renderTimelineCalculatorPage } from './pages/public/timeline-calculator.js';
 import { renderFaqPage } from './pages/public/faq.js';
 import { renderEligibilityCheckerPage } from './pages/public/eligibility-checker.js';
-import { renderEmployerGuidePage } from './pages/public/employer-guide.js';
-import { renderWorkerGuidePage } from './pages/public/worker-guide.js';
+import { renderRoadmapListPage } from './pages/public/roadmap-list.js';
 import { renderStageDetailPage } from './pages/public/stage-detail.js';
 import { renderFormsLibraryPage } from './pages/public/forms-library.js';
 import { renderCapInfoPage } from './pages/public/cap-info.js';
@@ -19,16 +18,18 @@ import {
   renderPrivacyPage,
   renderTermsPage,
   renderDisclaimerPage,
-  renderContactPage,
-  renderSignInPlaceholderPage
+  renderContactPage
 } from './pages/public/misc-static-pages.js';
 import { renderNotFoundPage } from './pages/public/not-found.js';
 
-registerRoute('/', renderHomePage);
+registerRoute('/', renderDashboardPage);
 registerRoute('/what-is-h2b', renderWhatIsH2bPage);
-registerRoute('/employer-guide', renderEmployerGuidePage);
-registerRoute('/worker-guide', renderWorkerGuidePage);
+registerRoute('/roadmap', renderRoadmapListPage);
 registerRoute('/roadmap/:key', (el, params) => renderStageDetailPage(el, params));
+// Kept as redirects so any previously shared/bookmarked links still land somewhere useful.
+registerRoute('/employer-guide', (el) => { navigate('/roadmap'); renderRoadmapListPage(el); });
+registerRoute('/worker-guide', (el) => { navigate('/roadmap'); renderRoadmapListPage(el); });
+registerRoute('/sign-in', (el) => { navigate('/'); renderDashboardPage(el); });
 registerRoute('/timeline-calculator', renderTimelineCalculatorPage);
 registerRoute('/eligibility-checker', renderEligibilityCheckerPage);
 registerRoute('/cap-info', renderCapInfoPage);
@@ -41,7 +42,6 @@ registerRoute('/privacy', renderPrivacyPage);
 registerRoute('/terms', renderTermsPage);
 registerRoute('/disclaimer', renderDisclaimerPage);
 registerRoute('/contact', renderContactPage);
-registerRoute('/sign-in', renderSignInPlaceholderPage);
 
 const app = document.getElementById('app');
 startRouter(app, renderNotFoundPage);

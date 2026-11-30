@@ -14,7 +14,8 @@ export default [
         sessionStorage: 'readonly',
         fetch: 'readonly',
         console: 'readonly',
-        navigator: 'readonly'
+        navigator: 'readonly',
+        crypto: 'readonly'
       }
     },
     rules: {

@@ -10,13 +10,18 @@ availability, or admission to the United States.
 
 ## Status
 
-This build includes a fully functional public guidance site (home,
-employer/worker guides, 25-stage roadmap, timeline calculator, eligibility
-checker, 62-entry FAQ, forms library, worker rights, cap/processing-time
-info) with 53 passing unit tests and a validated Supabase database
-schema + Row Level Security design. The authenticated private workspace
-(dashboards, live task persistence, notifications, admin CMS) is designed
-but not yet built against a live backend. See
+**Live at [h2b.emreacur.com](https://h2b.emreacur.com)** as a personal,
+single-user tool — not a multi-tenant SaaS. The homepage is a dashboard
+("My Dashboard") that tracks one H-2B case entirely in the browser's
+LocalStorage: no sign-in, no workspace, no server. It shows the current
+stage, the Next Required Action, computed deadlines, and live risk
+warnings, backed by a full 25-stage bilingual roadmap, a timeline
+calculator, a 62-entry FAQ, a forms library, and worker-rights content —
+61 passing unit tests cover the date/timeline/risk/eligibility/state logic.
+
+A multi-tenant Supabase schema + RLS design exists (`supabase/migrations/`)
+for a possible future multi-user version but is **not wired into the live
+UI** — see `AGENTS.md`'s "Pivot" note. See
 [`docs/acceptance-tests.md`](docs/acceptance-tests.md) for the full,
 honest status breakdown and [`FINAL_STATUS_REPORT.md`](FINAL_STATUS_REPORT.md)
 for a plain-English summary.

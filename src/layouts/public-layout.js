@@ -3,17 +3,12 @@ import { t, getStoredLocale, setStoredLocale, SUPPORTED_LOCALES } from '../i18n/
 import { navigate } from '../router.js';
 
 const NAV_ITEMS = [
-  { path: '/', key: 'nav.home' },
-  { path: '/what-is-h2b', key: 'nav.whatIsH2b' },
-  { path: '/employer-guide', key: 'nav.employerGuide' },
-  { path: '/worker-guide', key: 'nav.workerGuide' },
+  { path: '/', key: 'nav.dashboard' },
+  { path: '/roadmap', key: 'nav.roadmap' },
   { path: '/timeline-calculator', key: 'nav.timelineCalculator' },
-  { path: '/eligibility-checker', key: 'nav.eligibilityChecker' },
-  { path: '/cap-info', key: 'nav.capInfo' },
   { path: '/forms-library', key: 'nav.forms' },
-  { path: '/worker-rights', key: 'nav.workerRights' },
-  { path: '/processing-times', key: 'nav.processingTimes' },
   { path: '/faq', key: 'nav.faq' },
+  { path: '/worker-rights', key: 'nav.workerRights' },
   { path: '/about', key: 'nav.about' }
 ];
 
@@ -52,8 +47,7 @@ export function renderPublicLayout(mountEl, pageTitle, bodyEl) {
             setStoredLocale(e.target.value);
             window.location.reload();
           }
-        }, SUPPORTED_LOCALES.map((loc) => h('option', { value: loc, selected: loc === locale || null }, loc.toUpperCase()))),
-        h('a', { href: '#/sign-in', class: 'btn btn-primary' }, t('nav.signIn', locale))
+        }, SUPPORTED_LOCALES.map((loc) => h('option', { value: loc, selected: loc === locale || null }, loc.toUpperCase())))
       ])
     ])
   ]);

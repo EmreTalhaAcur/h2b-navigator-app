@@ -69,13 +69,3 @@ export function renderContactPage(mountEl) {
     ]
   });
 }
-
-export function renderSignInPlaceholderPage(mountEl) {
-  renderStaticPage(mountEl, {
-    title: 'Sign In',
-    sections: [
-      { heading: 'Authentication requires a configured backend', body: 'Sign-in uses Supabase email magic links / OTP. This deployment has not been connected to a live Supabase project, so authentication is not active yet — see docs/deployment.md for the setup steps a project operator needs to complete.' },
-      { heading: 'Try the demo instead', body: 'A fictional demo workspace (no real data, no account needed) will be available from the homepage once the demo-mode dashboards are enabled in this build.' }
-    ]
-  });
-}

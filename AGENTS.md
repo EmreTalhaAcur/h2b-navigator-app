@@ -5,6 +5,29 @@ this repository. It summarizes the non-negotiable constraints from the
 master specification. If a change conflicts with something here, stop and
 raise it rather than silently overriding it.
 
+## Pivot (2026-11-30): single-user personal tool, not multi-tenant SaaS
+
+The live deployment at h2b.emreacur.com is explicitly a **personal,
+single-user tool for the site owner's own H-2B case**, not a general
+multi-tenant product for arbitrary employers/workers. The owner chose this
+deliberately after the initial multi-tenant build. Concretely:
+
+- The homepage is `src/pages/dashboard.js` ("My Dashboard"), not a
+  marketing page — it reads/writes `src/services/personal-state.service.js`,
+  which stores exactly one case in this browser's LocalStorage. There is no
+  sign-in, no workspace selector, no employer/worker role split in the UI.
+- `src/data/roadmap.js`, the timeline/risk/salary/eligibility services, and
+  the content pages (FAQ, forms library, worker rights, etc.) are unchanged
+  and still do all the real work — only the shell around them changed.
+- The Supabase schema (`supabase/migrations/0001_init.sql`) and the
+  multi-tenant design docs (`docs/database.md`, `docs/security-model.md`,
+  parts of `docs/architecture.md`) describe a **dormant, not-wired-in**
+  design for a possible future multi-user version. Do not assume the live
+  site uses any of that — it currently uses zero backend, by design.
+- Do not reintroduce a sign-in flow, workspace concept, or "I'm an
+  Employer/I'm a Worker" split into the live UI without the owner asking
+  for it again — that was explicitly undone.
+
 ## What this project is
 
 H2B Navigator is a bilingual (English/Turkish) web platform with two halves:
