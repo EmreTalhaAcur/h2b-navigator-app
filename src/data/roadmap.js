@@ -229,7 +229,10 @@ export const roadmapStages = [
     prerequisites: ['Valid PWD in hand'],
     requiredInfo: ['Job description', 'Worksite', 'Employment dates', 'Number of workers', 'Required hours', 'Offered wage', 'Overtime policy', 'Pay frequency', 'Deductions', 'Housing arrangements', 'Transportation obligations'],
     requiredDocuments: [],
-    governmentForms: [{ formNumber: 'ETA-790/790A', name: 'Agricultural and Non-Agricultural Clearance Order (H-2B job order)' }],
+    governmentForms: [
+      { formNumber: 'SWA Job Order', name: 'State Workforce Agency Job Order' },
+      { formNumber: 'ETA-9165', name: 'H-2B job-offer / worksite detail addendum' }
+    ],
     officialPortal: { label: 'New York State Department of Labor', url: 'https://dol.ny.gov/' },
     instructions: [
       'Confirm the current required job-order form and procedure directly with the FLAG H-2B program page and the New York State Department of Labor, since job-order mechanics can change.',
@@ -245,7 +248,7 @@ export const roadmapStages = [
     nextStage: 'stage_6_tlc_filing',
     officialCitations: ['src-ny-dol', 'src-flag-h2b'],
     lastVerifiedDate: null,
-    verificationNote: 'Verify the current ETA-790/790A procedure and any New York-specific requirements before filing — not independently re-confirmed in this session.'
+    verificationNote: 'There is no single federal form number for the H-2B job order — "ETA-790/790A" is specifically the H-2A (agricultural) clearance order and does not apply to H-2B (verified via WebSearch 2026-12-02); each state runs its own H-2B job-order process. Verify the current New York-specific procedure directly with dol.ny.gov before filing.'
   },
   {
     key: 'stage_6_tlc_filing',

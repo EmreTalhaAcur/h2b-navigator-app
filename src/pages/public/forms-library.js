@@ -37,9 +37,13 @@ export function renderFormsLibraryPage(mountEl) {
               h('tr', {}, [h('th', {}, 'When required'), h('td', {}, form.whenRequired)])
             ])
           ]),
-          h('a', { href: form.portalUrl, target: '_blank', rel: 'noopener', class: 'btn btn-secondary' }, 'Open official page'),
-          ' ',
-          h('a', { href: `#/roadmap/${form.relatedStage}` }, 'See related roadmap stage →')
+          h('div', { style: 'display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center;' }, [
+            h('a', { href: form.portalUrl, target: '_blank', rel: 'noopener', class: 'btn btn-secondary' }, 'Open official page'),
+            form.pdfUrl
+              ? h('a', { href: form.pdfUrl, target: '_blank', rel: 'noopener', class: 'btn btn-primary' }, 'Download PDF')
+              : h('span', { class: 'badge badge-neutral' }, 'No downloadable PDF'),
+            h('a', { href: `#/roadmap/${form.relatedStage}` }, 'See related roadmap stage →')
+          ])
         ])
       );
     }

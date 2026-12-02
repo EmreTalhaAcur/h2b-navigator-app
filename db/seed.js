@@ -95,6 +95,12 @@ const FORM_VERSIONS = [
     // that part is left unclaimed rather than assumed.
     edition_date: '2026-09-09',
     omb_approval_status: 'unknown',
+    // USCIS blocks this platform's automated fetches (Akamai bot protection,
+    // same as uscis-h2b-overview — see docs/security-model.md), so this URL
+    // could not be fetch-verified live, but it is the real, current USCIS-
+    // hosted path per multiple independent citations found 2026-12-02
+    // (including USCIS's own search index).
+    pdf_url: 'https://www.uscis.gov/sites/default/files/document/forms/i-129.pdf',
     last_verified_at: '2026-12-02',
     source_id: 'uscis-i129'
   },
@@ -103,6 +109,7 @@ const FORM_VERSIONS = [
     official_name: 'Request for Premium Processing Service',
     edition_date: '2024-04-01',
     omb_approval_status: 'unknown',
+    pdf_url: 'https://www.uscis.gov/sites/default/files/document/forms/i-907.pdf',
     last_verified_at: '2026-12-02',
     source_id: 'uscis-g1055'
   },
