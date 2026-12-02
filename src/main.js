@@ -12,6 +12,9 @@ import { renderFormsLibraryPage } from './pages/public/forms-library.js';
 import { renderCapInfoPage } from './pages/public/cap-info.js';
 import { renderProcessingTimesPage } from './pages/public/processing-times.js';
 import { renderWorkerRightsPage } from './pages/public/worker-rights.js';
+import { renderGovernmentUpdatesPage } from './pages/public/government-updates.js';
+import { renderFormVersionCenterPage } from './pages/public/form-version-center.js';
+import { renderDailyReportsPage } from './pages/public/daily-reports.js';
 import {
   renderWhatIsH2bPage,
   renderAboutPage,
@@ -34,6 +37,9 @@ registerRoute('/timeline-calculator', renderTimelineCalculatorPage);
 registerRoute('/eligibility-checker', renderEligibilityCheckerPage);
 registerRoute('/cap-info', renderCapInfoPage);
 registerRoute('/forms-library', renderFormsLibraryPage);
+registerRoute('/government-updates', renderGovernmentUpdatesPage);
+registerRoute('/form-version-center', renderFormVersionCenterPage);
+registerRoute('/daily-reports', renderDailyReportsPage);
 registerRoute('/worker-rights', renderWorkerRightsPage);
 registerRoute('/processing-times', renderProcessingTimesPage);
 registerRoute('/faq', renderFaqPage);

@@ -1,53 +1,61 @@
 # Security Model
 
-## Principle
+## This deployment has no authentication, by design
 
-Row Level Security (RLS), not the frontend, is the authorization boundary.
-Every private-data table has RLS enabled and defaults to deny; access comes
-only from explicit policies (see `docs/database.md` and
-`supabase/migrations/0001_init.sql`). A role check in `src/` is a UX
-convenience (hiding a button a user couldn't use anyway) and must never be
-relied on as the only gate.
+h2b.emreacur.com is a single-user personal tool with no login, no
+workspaces, and no RLS — see `AGENTS.md`'s "Pivot" notes. An earlier
+Supabase/RLS multi-tenant design was built and validated in this repo's
+history but was never deployed and has since been removed (`supabase/` no
+longer exists). Do not reintroduce it without the owner explicitly asking.
 
-## Key mechanisms
+## What actually protects what, today
 
-- **No self-elevation.** `platform_admins` has zero client-facing policies;
-  only the service role or a trusted server-side script can grant admin.
-  `workspace_members` role changes are gated behind the workspace owner's
-  id, not the acting user's own row.
-- **Invitations** are single-use, expiring, role-scoped, and store only a
-  hash of the invitation token (`token_hash`), never the raw token.
-  Acceptance is designed to run through a `SECURITY DEFINER` Edge Function
-  (`supabase/functions/accept-invite`, to be implemented against a live
-  project) that checks the hash, expiry, and intended email before
-  creating the `workspace_members` row — never a direct client `INSERT`.
-- **Employer-only / worker-only visibility** on `tasks`, `notes`, and
-  `comments` (via their parent task) is enforced inside the RLS policy
-  itself by checking `workspace_member_role()`, so it holds even against
-  direct REST/GraphQL calls to Supabase, not only through this app's UI.
-- **No service-role key in the frontend.** `.env.example` documents only
-  the public anon key and URL; anything requiring elevated privilege
-  (sending email, granting admin, processing invitations) is designed to
-  run in a Supabase Edge Function using the service role key, which lives
-  only in Supabase's own server-side function configuration.
-- **Sensitive data minimization.** Passport numbers, SSNs, full dates of
-  birth, document scans, DS-160 answers, card numbers, and full USCIS
-  receipt numbers are never collected by schema design (see `PRIVACY.md`)
-  — there's no column for them, so there's nothing to leak.
+- **Personal case data** (employment dates, wage, stage statuses, notes)
+  lives only in the browser's LocalStorage (`personal-state.service.js`).
+  It never leaves the device except via the best-effort `/api/sync`
+  mirror described below. There's nothing to authorize because there's no
+  concept of "another user" who could read it through this app.
+- **The one write endpoint, `/api/sync`** (`api/sync.js`), is gated by a
+  shared secret: the server checks an `Authorization: Bearer <WRITE_SECRET>`
+  header against the `WRITE_SECRET` env var. The matching value is also
+  shipped to the browser as `VITE_WRITE_SECRET` — which means it is
+  **publicly readable in the JS bundle**. This is explicitly obscurity,
+  not real authorization: anyone who reads the bundle can forge a sync
+  call. That's an accepted risk because the only data at stake is
+  non-sensitive planning assumptions (see `PRIVACY.md`) — it deters casual
+  tampering, not a motivated attacker. Do not route anything sensitive
+  through this endpoint.
+- **`/api/cron/*` endpoints** are gated by `CRON_SECRET`, which is
+  server-side only (never shipped to the browser) and matches what Vercel
+  Cron sends automatically. This is real protection — the secret never
+  appears in client-visible code, only in Vercel's and this deployment's
+  own env var store.
+- **All GET endpoints are intentionally public, no secret required** —
+  government source monitoring data, form versions, cap updates, and the
+  singleton `application` row are not sensitive, so there was no reason to
+  gate reads.
+- **Sensitive data minimization is unchanged from V1**: passport numbers,
+  SSNs, full dates of birth, document scans, DS-160 answers, card details,
+  and full USCIS receipt numbers are never collected — no column exists
+  for them anywhere in `db/migrations/0001_v2_schema.sql`.
+- **The monitoring engine never attempts to bypass access controls.**
+  `src/services/monitoring.service.js`'s `fetchWithRetry` just does a
+  plain HTTP GET with a timeout and a couple of retries; when a government
+  site's bot protection (Akamai, etc.) returns a 403/404, that's recorded
+  honestly as a failed fetch — confirmed live for travel.state.gov,
+  tr.usembassy.gov, and USCIS's H-2B overview page during this build — and
+  nothing attempts to work around it.
 
-## What still needs doing against a live deployment
+## What still needs doing
 
-- Implement and deploy the `accept-invite` Edge Function.
-- Add rate limiting on invitation acceptance and any public-facing
-  mutation endpoints (Supabase/Vercel edge config or middleware).
-- Configure a Content Security Policy and standard security headers at the
-  hosting layer (`vercel.json` — see `docs/deployment.md` for the specific
-  headers to add once a real deployment exists).
-- Run `supabase/tests/` (RLS authorization tests: cross-workspace access,
-  visibility bypass attempts, expired/reused invitations, role-escalation
-  attempts) against the live project once it exists. This pass designed
-  the policies and validated them syntactically against Postgres; it did
-  not have a live Supabase project to run adversarial authorization tests
-  against.
-- Run a dependency vulnerability scan (`npm audit` / Dependabot) before
-  production deployment.
+- Rate limiting on `/api/*` isn't implemented. Low priority given there's
+  no sensitive mutation path, but worth adding (Vercel Edge Config or a
+  simple IP-based limiter) if this ever gets meaningfully more traffic.
+- `npm audit` currently reports 6 vulnerabilities, all in the Vitest/Vite
+  dev toolchain (not shipped to production, not reachable by an attacker
+  of the deployed site) — fixing requires a breaking Vitest 5 upgrade, not
+  done in this pass. See `V2_STATUS_REPORT.md`.
+- If personal case data ever needs to sync across devices for real (not
+  just mirror to the cron job), that would need actual authorization on
+  `/api/sync` and `/api/application` — currently out of scope per the
+  single-user decision.

@@ -15,12 +15,27 @@ export default [
         fetch: 'readonly',
         console: 'readonly',
         navigator: 'readonly',
-        crypto: 'readonly'
+        crypto: 'readonly',
+        TextEncoder: 'readonly',
+        AbortController: 'readonly',
+        setTimeout: 'readonly',
+        clearTimeout: 'readonly'
       }
     },
     rules: {
       'no-unused-vars': ['warn', { argsIgnorePattern: '^_' }],
       'no-undef': 'error'
+    }
+  },
+  {
+    files: ['api/**/*.js', 'scripts/**/*.js', 'db/**/*.js'],
+    languageOptions: {
+      globals: {
+        process: 'readonly',
+        require: 'readonly',
+        module: 'readonly',
+        __dirname: 'readonly'
+      }
     }
   }
 ];

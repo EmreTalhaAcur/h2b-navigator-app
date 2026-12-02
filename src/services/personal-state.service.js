@@ -11,7 +11,10 @@
  * No passport numbers, SSNs, dates of birth, or document content.
  */
 
+import { api } from './api-client.js';
+
 const STORAGE_KEY = 'h2b_nav_personal_state_v1';
+let syncDebounceTimer = null;
 
 const DEFAULT_STATE = {
   employmentStartDate: null,
@@ -60,7 +63,38 @@ function save(state) {
     // won't persist across reloads. The UI should not claim it saved.
     return false;
   }
+  scheduleServerSync(state);
   return true;
+}
+
+/**
+ * Best-effort, debounced mirror to the server (api/sync.js) so the daily
+ * report cron has something to read. LocalStorage remains authoritative
+ * and this never throws or blocks the caller — see api-client.js and
+ * api/sync.js for why this is safe even though it's a public endpoint.
+ */
+function scheduleServerSync(state) {
+  if (typeof fetch === 'undefined') return; // Node test environment, nothing to do
+  clearTimeout(syncDebounceTimer);
+  syncDebounceTimer = setTimeout(() => {
+    api
+      .sync({
+        application: {
+          employmentStartDate: state.employmentStartDate,
+          employmentEndDate: state.employmentEndDate,
+          targetArrivalDate: state.targetArrivalDate,
+          proposedHourlyWage: state.proposedHourlyWage,
+          expectedWeeklyHours: state.expectedWeeklyHours,
+          housingCost: state.housingCost,
+          worksiteState: state.worksiteState,
+          industry: state.industry
+        },
+        stages: state.stages
+      })
+      .catch(() => {
+        // Intentionally silent — see module docstring.
+      });
+  }, 1500);
 }
 
 export function getState() {

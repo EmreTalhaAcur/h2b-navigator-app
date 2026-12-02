@@ -7,6 +7,8 @@ const NAV_ITEMS = [
   { path: '/roadmap', key: 'nav.roadmap' },
   { path: '/timeline-calculator', key: 'nav.timelineCalculator' },
   { path: '/forms-library', key: 'nav.forms' },
+  { path: '/government-updates', key: 'nav.governmentUpdates' },
+  { path: '/form-version-center', key: 'nav.formVersions' },
   { path: '/faq', key: 'nav.faq' },
   { path: '/worker-rights', key: 'nav.workerRights' },
   { path: '/about', key: 'nav.about' }

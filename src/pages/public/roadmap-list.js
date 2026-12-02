@@ -42,7 +42,10 @@ export function renderRoadmapListPage(mountEl) {
         h('li', {}, h('a', { href: '#/what-is-h2b' }, 'What is H-2B?')),
         h('li', {}, h('a', { href: '#/cap-info' }, 'H-2B Cap Information')),
         h('li', {}, h('a', { href: '#/processing-times' }, 'Processing Times')),
-        h('li', {}, h('a', { href: '#/eligibility-checker' }, 'Eligibility Checker'))
+        h('li', {}, h('a', { href: '#/eligibility-checker' }, 'Eligibility Checker')),
+        h('li', {}, h('a', { href: '#/government-updates' }, 'Government Updates (live monitoring)')),
+        h('li', {}, h('a', { href: '#/form-version-center' }, 'Form Version Center')),
+        h('li', {}, h('a', { href: '#/daily-reports' }, 'Daily Reports'))
       ])
     ])
   ]);

@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { calculateFilingWindow, buildTimeline, DATE_CLASSIFICATIONS } from '../../src/services/timeline.service.js';
+import {
+  calculateFilingWindow,
+  calculateRecommendedPwdFilingDate,
+  isPwdValidForFiling,
+  buildTimeline,
+  DATE_CLASSIFICATIONS
+} from '../../src/services/timeline.service.js';
 
 describe('calculateFilingWindow — required spec test cases', () => {
   it('June 1, 2027 -> March 3, 2027 through March 18, 2027', () => {
@@ -42,6 +48,46 @@ describe('calculateFilingWindow — required spec test cases', () => {
     // 2028 is a leap year; crossing Feb 29 must not shift the result by a day.
     expect(w.earliestFilingDate).toBe('2027-12-02');
     expect(w.latestFilingDate).toBe('2027-12-17');
+  });
+});
+
+describe('calculateRecommendedPwdFilingDate — V2 spec worked example', () => {
+  it('June 1, 2027 -> recommended ETA-9141 filing date of January 2, 2027', () => {
+    const result = calculateRecommendedPwdFilingDate('2027-06-01');
+    expect(result.recommendedDate).toBe('2027-01-02');
+    expect(result.classification).toBe(DATE_CLASSIFICATIONS.PLANNING_ESTIMATE);
+  });
+
+  it('is explicitly labeled a planning recommendation, not a legal deadline', () => {
+    const result = calculateRecommendedPwdFilingDate('2027-06-01');
+    expect(result.note).toMatch(/not a legal deadline/i);
+  });
+
+  it('supports a custom minimum lead time', () => {
+    const result = calculateRecommendedPwdFilingDate('2027-06-01', { minDaysBeforeFilingWindow: 30 });
+    expect(result.recommendedDate).toBe('2027-02-01'); // March 3 - 30 days
+  });
+});
+
+describe('isPwdValidForFiling', () => {
+  it('returns valid:true when the filing date falls within the PWD validity window', () => {
+    const result = isPwdValidForFiling('2027-01-01', '2027-12-31', '2027-03-10');
+    expect(result.valid).toBe(true);
+  });
+
+  it('returns valid:false when the filing date is before the PWD validity start', () => {
+    const result = isPwdValidForFiling('2027-04-01', '2027-12-31', '2027-03-10');
+    expect(result.valid).toBe(false);
+  });
+
+  it('returns valid:false when the filing date is after the PWD validity end', () => {
+    const result = isPwdValidForFiling('2027-01-01', '2027-02-28', '2027-03-10');
+    expect(result.valid).toBe(false);
+  });
+
+  it('returns valid:null (not false) when validity dates are not yet recorded', () => {
+    const result = isPwdValidForFiling(null, null, '2027-03-10');
+    expect(result.valid).toBeNull();
   });
 });
 

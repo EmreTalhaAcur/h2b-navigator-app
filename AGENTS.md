@@ -28,6 +28,39 @@ deliberately after the initial multi-tenant build. Concretely:
   Employer/I'm a Worker" split into the live UI without the owner asking
   for it again — that was explicitly undone.
 
+## V2 pivot (2026-12-02): a real backend returned, but only for public data
+
+The owner asked for live government-source monitoring, form version
+tracking, and daily reports — these genuinely need a server + database +
+scheduler, which cannot exist in a LocalStorage-only app. Rather than
+reintroduce the dropped multi-tenant/auth model, the scope was split:
+
+- **Personal case data stays in LocalStorage**, unchanged —
+  `src/services/personal-state.service.js` is still authoritative. It now
+  also fire-and-forgets a best-effort mirror to `/api/sync` purely so
+  server-side cron jobs have something to read; this mirror is allowed to
+  fail silently and the UI never depends on it.
+- **A real Postgres database now exists** (Prisma Postgres, via the
+  Vercel marketplace) for data that is genuinely shared/public by nature:
+  government source snapshots, detected changes, form versions, cap
+  updates, and daily reports. See `db/migrations/0001_v2_schema.sql`,
+  `docs/database.md`.
+- **Two Vercel Cron jobs run daily** against `/api/cron/monitor` (fetches
+  17 real government URLs, hashes content, diffs against the last check)
+  and `/api/cron/daily-report` (composes a bilingual summary). Both are
+  live — confirmed by actually invoking them against production and
+  inspecting the database afterward, not just by reading the code. See
+  `V2_STATUS_REPORT.md` for the exact verification evidence.
+- **No authentication was added.** The one write endpoint (`/api/sync`)
+  is gated by a shared secret that is also shipped to the browser —
+  explicitly documented as obscurity, not real security (see
+  `docs/security-model.md`). Do not treat it as a real auth boundary, and
+  do not route sensitive data through it.
+- The old Supabase/RLS multi-tenant schema (`supabase/`) has been
+  **deleted** — it was built and validated in an earlier pass but never
+  deployed, and no longer matches this architecture. Do not resurrect it
+  from git history without a deliberate decision to do so.
+
 ## What this project is
 
 H2B Navigator is a bilingual (English/Turkish) web platform with two halves:

@@ -64,6 +64,47 @@ export function calculateFilingWindow(employmentStartDateIso) {
   };
 }
 
+/**
+ * Recommended (non-regulatory) ETA-9141 filing date: at least N calendar
+ * days before the earliest ordinary ETA-9142B filing date. Default N=60
+ * per the V2 spec's worked example (employment start June 1, 2027 ->
+ * earliest ETA-9142B date March 3, 2027 -> recommended PWD filing date
+ * January 2, 2027). This is explicitly a planning recommendation, not a
+ * regulatory deadline — DOL does not set a fixed ETA-9141 filing deadline.
+ */
+export function calculateRecommendedPwdFilingDate(employmentStartDateIso, { minDaysBeforeFilingWindow = 60 } = {}) {
+  const window = calculateFilingWindow(employmentStartDateIso);
+  return {
+    recommendedDate: subDays(window.earliestFilingDate, minDaysBeforeFilingWindow),
+    classification: DATE_CLASSIFICATIONS.PLANNING_ESTIMATE,
+    minDaysBeforeFilingWindow,
+    note:
+      'This is a planning recommendation, not a legal deadline — DOL does not set a fixed ' +
+      'ETA-9141 filing deadline. Filing earlier is generally advisable given PWD processing ' +
+      'queue volume; check flag.dol.gov/processingtimes for the current queue.'
+  };
+}
+
+/**
+ * Whether a recorded PWD validity window actually covers a given filing
+ * date. Returns `valid: null` (not `false`) when the validity dates
+ * haven't been recorded yet, so callers don't mistake "unknown" for "no."
+ */
+export function isPwdValidForFiling(pwdValidityStartIso, pwdValidityEndIso, filingDateIso) {
+  if (!isValidISODate(pwdValidityStartIso) || !isValidISODate(pwdValidityEndIso) || !isValidISODate(filingDateIso)) {
+    return { valid: null, reason: 'PWD validity dates have not been recorded yet.' };
+  }
+  const startsOnOrBefore = !isBefore(filingDateIso, pwdValidityStartIso);
+  const endsOnOrAfter = !isBefore(pwdValidityEndIso, filingDateIso);
+  const valid = startsOnOrBefore && endsOnOrAfter;
+  return {
+    valid,
+    reason: valid
+      ? 'The recorded PWD validity window covers this filing date.'
+      : 'The recorded PWD validity window does NOT cover this filing date — the PWD may be expired, not yet valid, or mismatched to this filing.'
+  };
+}
+
 function validateScenarioInputs({ employmentStartDate, employmentEndDate }) {
   if (!isValidISODate(employmentStartDate)) {
     throw new RangeError('employmentStartDate is required and must be a valid date');
@@ -112,12 +153,14 @@ export function buildTimeline(input) {
     stageKey: 'stage_4_pwd'
   });
 
+  const recommendedPwd = calculateRecommendedPwdFilingDate(input.employmentStartDate);
   events.push({
     key: 'pwd_submission_target',
     label: 'Recommended ETA-9141 submission target',
-    date: subDays(filingWindow.earliestFilingDate, pick(est.pwdAgencyProcessing)),
-    classification: DATE_CLASSIFICATIONS.PLANNING_ESTIMATE,
-    stageKey: 'stage_4_pwd'
+    date: recommendedPwd.recommendedDate,
+    classification: recommendedPwd.classification,
+    stageKey: 'stage_4_pwd',
+    note: recommendedPwd.note
   });
 
   events.push({

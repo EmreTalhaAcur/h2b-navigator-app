@@ -22,10 +22,12 @@ history, the 2026 message history described in the master spec) must
 - demo accounts or seed data,
 - test fixtures.
 
-It enters the system, if at all, only through an authenticated admin-run
-workspace-initialization flow performed by a human operator after
-deployment — see `docs/pilot-workspace-initialization.md`. Public demo data
-uses clearly fictional names (e.g. "Sunrise Diner", "Jordan Smith").
+As of the V2 single-user pivot (see `AGENTS.md`), the real case data the
+owner enters is simply their own data in the personal Dashboard — there is
+no separate multi-tenant workspace-initialization flow anymore. Public
+pages and seed data must still never contain it; any example content on
+public pages uses clearly fictional names (e.g. "Sunrise Diner", "Jordan
+Smith").
 
 ## Demo mode
 

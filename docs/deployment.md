@@ -1,96 +1,130 @@
 # Deployment
 
-**Status: this app has not been deployed anywhere by this build.** Nothing
-in this repository should be described as "live" or "in production" until
-a human operator actually completes the steps below and verifies the
-result.
+**Status: this is actually deployed and live** at
+[h2b.emreacur.com](https://h2b.emreacur.com), as of 2026-12-02. The
+frontend is a static Vite build served by Vercel; `/api/*` are Vercel
+serverless functions backed by a real Postgres database (Prisma Postgres,
+provisioned via the Vercel marketplace); two Vercel Cron jobs run daily
+against live government sources. Everything below has actually been run,
+not just planned — see `V2_STATUS_REPORT.md` for exact verification
+evidence (including real output from the live cron run).
 
 ## Local development
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173
-npm run build      # outputs to dist/
-npm run preview    # serve the production build locally
-npm run test        # Vitest unit tests
-npm run test:e2e    # Playwright (requires the dev server running separately)
+npm run dev          # http://localhost:5173 — frontend only, no /api/*
+npm run build        # outputs to dist/
+npm run preview      # serve the production build locally
+npm run test         # Vitest unit tests (104 passing)
 npm run lint
+npm run db:migrate   # apply db/migrations/*.sql (needs DATABASE_URL)
+npm run db:seed      # seed government_sources / form_versions / workflow_steps
 ```
+
+`npm run dev` only serves the static frontend — Vercel serverless
+functions under `api/` are not available there (pages that call them,
+like Government Updates, correctly show a "backend not reachable" message
+rather than fake data; this was verified during this build). To exercise
+the API locally, run `vercel dev` instead, or just test against the
+deployed `h2b.emreacur.com`.
 
 ## Environment configuration
 
-Copy `.env.example` to `.env.local` and fill in only the public, frontend-
-safe values (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_APP_URL`).
-**Never** put a Supabase service-role key or any other server-side secret
-in a `VITE_`-prefixed variable — Vite inlines these directly into the
-browser bundle.
+Copy `.env.example` to `.env.local`. In this deployment, `vercel env pull`
+is the actual source of truth — the committed `.env.example` just
+documents what each variable is for. Nothing here is Supabase anymore
+(see `AGENTS.md`'s "Pivot" notes) — the backend is plain Postgres + `pg`,
+accessed from Vercel serverless functions.
 
-Without Supabase credentials configured, the app runs in demo mode
-automatically (see `src/config/runtime.js`) — the public site works fully;
-authenticated workspace features are not available until a real project is
-connected.
+## Backend setup (Postgres + cron) — what was actually done
 
-## Supabase setup (human operator required)
+1. **Provision Postgres.** This deployment uses Prisma Postgres via the
+   Vercel marketplace:
+   ```bash
+   vercel install prisma-postgres --name <db-name>
+   ```
+   This requires a one-time marketplace Terms of Service acceptance in the
+   browser (the CLI prints a `verification_uri` — open it, accept, then
+   re-run the install command). It then auto-connects the database to the
+   linked project and writes `DATABASE_URL` / `DATABASE_URL_POOLED` to
+   both the Vercel project's env vars and your local `.env.local`.
+2. **Apply the schema:**
+   ```bash
+   vercel env pull .env.local --environment development --yes
+   set -a && source <(grep -v '^#' .env.local | sed 's/^\([^=]*\)=\(.*\)$/\1=\2/') && set +a
+   node scripts/migrate.js
+   node db/seed.js
+   ```
+   `scripts/migrate.js` tracks applied files in a `schema_migrations`
+   table, so re-running it is always safe. This was actually run against
+   the live database for this deployment — confirmed by querying
+   `information_schema.tables` afterward (17 tables).
+3. **Set the two shared secrets** (server-side `CRON_SECRET` /
+   `WRITE_SECRET`, and the public `VITE_WRITE_SECRET` mirroring
+   `WRITE_SECRET` — see `.env.example` for what each protects):
+   ```bash
+   openssl rand -hex 32   # use for CRON_SECRET
+   openssl rand -hex 24   # use for WRITE_SECRET / VITE_WRITE_SECRET
+   vercel env add CRON_SECRET --environment production --type secret --value "<value>" --yes
+   # repeat --environment preview / development, and for WRITE_SECRET / VITE_WRITE_SECRET
+   ```
+4. **Deploy:**
+   ```bash
+   vercel --prod --yes
+   ```
+   Vercel auto-detects `api/*.js` as serverless functions and
+   `vercel.json`'s `crons` array registers the two scheduled jobs. Confirm
+   with `vercel crons ls` — this deployment shows:
+   ```
+   /api/cron/daily-report   30 13 * * *
+   /api/cron/monitor        0 13 * * *
+   ```
+5. **Verify the cron actually works**, don't just trust the schedule exists:
+   ```bash
+   curl -X GET https://<your-domain>/api/cron/monitor \
+     -H "Authorization: Bearer <CRON_SECRET>"
+   ```
+   On this deployment, this returned `{"ok":true,"checked":17,...}` —
+   14 of 17 government sources fetched successfully; the other 3
+   (travel.state.gov, uscis.gov's H-2B overview page, tr.usembassy.gov)
+   returned 403/404 from Akamai-style bot protection, which is reported
+   honestly rather than retried indefinitely or faked.
 
-1. Create a Supabase project at supabase.com.
-2. In Authentication settings, enable email magic links (and OTP if
-   desired). Add the deployed app's URL(s) to the allowed redirect URLs
-   list.
-3. Apply `supabase/migrations/0001_init.sql` via `supabase db push` or the
-   SQL editor. It has been validated against a throwaway local Postgres
-   instance in this build (see `docs/database.md`) but not yet applied to
-   any real Supabase project.
-4. Run `supabase/seed.sql` if you want the public source registry
-   pre-populated (optional — the frontend also has this data locally in
-   `src/data/sources.js`).
-5. Confirm RLS is enabled on every table (the migration already does this,
-   but double-check in the dashboard's Table Editor).
-6. Deploy the Edge Functions this app's design calls for
-   (`supabase/functions/` — `accept-invite` is designed but not yet
-   implemented as a deployed function in this pass; implement it before
-   relying on the invitation flow).
-7. Configure an email provider (e.g. Resend, Postmark, or Supabase's own
-   SMTP integration) only if you want email reminders — the in-app
-   notification center works without one.
-8. Configure a scheduled job (Supabase Cron or an external scheduler) to
-   run deadline-reminder generation if email reminders are enabled.
-9. Grant the first platform administrator by inserting their user id
-   directly into `platform_admins` from the Supabase dashboard (never from
-   client code).
-10. Create the real pilot workspace by hand — see
-    `docs/pilot-workspace-initialization.md` — do not use seed data for
-    this.
+## Vercel deployment (frontend + API together)
 
-## Vercel deployment
-
-1. Push this repository to a GitHub repo you control.
-2. In Vercel, "Import Project" from that repo.
-3. Framework preset: Vite. Build command: `npm run build`. Output
-   directory: `dist`.
-4. Add the `VITE_*` environment variables from `.env.example` (production
-   values) in Vercel's project settings.
-5. Because this is a client-side hash-routed SPA (`#/path`), no server
-   rewrite is strictly required — but add one for clean-URL support if you
-   later switch to path-based routing. An example `vercel.json` is included
-   with security headers (CSP, `X-Content-Type-Options`,
-   `Referrer-Policy`); review and tighten the CSP for your actual deployed
-   domains before relying on it.
-6. Update the Supabase allowed redirect URLs to include the Vercel
-   production domain.
-7. Deploy, then manually open the deployed URL and verify: the public
-   pages load, the timeline calculator computes the documented test cases
-   correctly, and (once Supabase is connected) sign-in works.
-8. Only after that manual verification should this deployment be described
-   as live.
+1. Push this repository to a GitHub repo you control (this deployment
+   uses `github.com/EmreTalhaAcur/h2b-navigator-app`, public).
+2. `vercel link` to create/attach the Vercel project, then `vercel --prod`
+   to deploy. Framework preset: Vite (build command `npm run build`,
+   output directory `dist`) — Vercel builds this and the `api/` functions
+   in the same deploy.
+3. Attach a custom domain:
+   ```bash
+   vercel domains add <subdomain>.yourdomain.com <project-name>
+   vercel domains verify <subdomain>.yourdomain.com
+   ```
+   `verify` prints the exact DNS record to add at your registrar (a CNAME
+   to a Vercel-assigned target — not always the generic `cname.vercel-dns.com`,
+   so always use the value the command actually prints). This deployment's
+   DNS is at a third-party registrar (Spaceship), not Vercel-managed
+   nameservers, which is fully supported — Vercel just needs that one CNAME.
+4. `vercel.json` ships security headers (CSP restricted to `'self'` now
+   that there's no external Supabase origin to allow, `X-Frame-Options`,
+   etc.) — review before pointing this at a different domain.
+5. One remaining manual step: `vercel git connect` currently fails with
+   *"You need to add a Login Connection to your GitHub account first"* —
+   the Vercel account needs a one-time GitHub OAuth connection (Vercel
+   dashboard → Account Settings → Login Connections) before
+   push-to-deploy will work. Until then, deploy manually with
+   `vercel --prod --yes` after each push.
 
 ## Alternative: GitHub Pages
 
-1. `npm run build`.
-2. Deploy the `dist/` folder's contents to the `gh-pages` branch (e.g. via
-   the `gh-pages` npm package or a GitHub Actions workflow).
-3. Because GitHub Pages serves static files with no server-side rewrite
-   control, the hash-based router here works without any extra
-   configuration — no 404.html redirect trick is needed, unlike path-based
-   routing would require.
-4. Set the repository's Pages source to the `gh-pages` branch (or `/docs`
-   if you choose that convention instead).
+Static-only fallback if you ever want to drop the backend: `npm run build`
+and publish `dist/` to a `gh-pages` branch. You would lose the
+government-monitoring pages (Government Updates, Form Version Center,
+Daily Reports) and the sync endpoint, since GitHub Pages has no serverless
+functions — the rest of the app degrades gracefully (see
+`src/services/api-client.js`), so this isn't catastrophic, just a reduced
+feature set.
