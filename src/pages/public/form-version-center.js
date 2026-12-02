@@ -3,6 +3,11 @@ import { renderPublicLayout } from '../../layouts/public-layout.js';
 import { api } from '../../services/api-client.js';
 import { governmentForms } from '../../data/forms.js';
 
+function dateOnly(isoOrDateString) {
+  if (!isoOrDateString) return null;
+  return String(isoOrDateString).slice(0, 10);
+}
+
 const APPROVAL_BADGE = {
   approved: 'badge-success',
   pending_renewal: 'badge-warning',
@@ -37,14 +42,23 @@ async function loadAndRender(body) {
             : h('span', { class: 'badge badge-neutral' }, 'Not tracked yet')
         ]),
         h('table', {}, h('tbody', {}, [
+          h('tr', {}, [h('th', {}, 'Edition date'), h('td', {}, dateOnly(tracked?.edition_date) ?? 'Verification required')]),
           h('tr', {}, [h('th', {}, 'OMB control number'), h('td', {}, tracked?.omb_control_number ?? 'Verification required')]),
-          h('tr', {}, [h('th', {}, 'Printed expiration date'), h('td', {}, tracked?.printed_expiration_date ?? 'Verification required')]),
-          h('tr', {}, [h('th', {}, 'Last verified'), h('td', {}, tracked?.last_verified_at ?? 'Not yet verified')])
+          h('tr', {}, [h('th', {}, 'Printed expiration date'), h('td', {}, dateOnly(tracked?.printed_expiration_date) ?? 'Verification required')]),
+          h('tr', {}, [h('th', {}, 'Last verified'), h('td', {}, dateOnly(tracked?.last_verified_at) ?? 'Not yet verified')])
         ])),
+        tracked?.omb_approval_status === 'pending_renewal'
+          ? h('div', { class: 'alert alert-info', style: 'margin: 0.5rem 0' }, h('p', { style: 'margin: 0' },
+              'The printed expiration date may have passed, but DOL/OMB has an active renewal in progress for this form\'s information collection — this does not by itself mean the form is invalid. Checked automatically once per day; status updates here when the renewal concludes.'
+            ))
+          : null,
         !result.ok
           ? h('p', { class: 'field-hint' }, 'Live tracking data unavailable right now — showing static reference info only.')
           : null,
-        h('a', { href: form.portalUrl, target: '_blank', rel: 'noopener' }, 'Open official page →')
+        h('div', { style: 'display:flex; gap: 0.75rem; flex-wrap: wrap;' }, [
+          h('a', { href: form.portalUrl, target: '_blank', rel: 'noopener' }, 'Open official page →'),
+          tracked?.pdf_url ? h('a', { href: tracked.pdf_url, target: '_blank', rel: 'noopener' }, 'Open current PDF →') : null
+        ])
       ]);
     }))
   );

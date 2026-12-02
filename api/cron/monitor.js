@@ -18,6 +18,23 @@ import { htmlToVisibleText, sha256Hex, parseSourceContent, diffSnapshots, fetchW
 
 export const config = { maxDuration: 60 };
 
+// Which tracked form each OMB-history source speaks to, so a parsed
+// pending/concluded signal can update form_versions directly instead of
+// only sitting in source_snapshots/government_updates.
+const SOURCE_TO_FORM_NUMBER = {
+  'reginfo-eta9141-history': 'ETA-9141',
+  'reginfo-eta9142b-history': 'ETA-9142B'
+};
+
+function deriveOmbStatus(parsedData) {
+  if (!parsedData?.status) return null;
+  if (parsedData.status === 'pending') return 'pending_renewal';
+  if (parsedData.status === 'concluded') {
+    return /approved/i.test(parsedData.conclusionAction ?? '') ? 'approved' : 'unknown';
+  }
+  return null;
+}
+
 export default async function handler(req, res) {
   const expected = process.env.CRON_SECRET;
   const authHeader = req.headers.authorization || '';
@@ -88,7 +105,46 @@ export default async function handler(req, res) {
       );
     }
 
-    results.push({ source: source.id, status: 'ok', changed: diff.changed, parsingStatus });
+    const formNumber = SOURCE_TO_FORM_NUMBER[source.id];
+    let formVersionUpdate = null;
+    if (formNumber) {
+      const newOmbStatus = deriveOmbStatus(parsedData);
+      if (newOmbStatus) {
+        const { rows: formRows } = await query('select omb_approval_status from form_versions where form_number = $1', [formNumber]);
+        const currentStatus = formRows[0]?.omb_approval_status ?? null;
+        await query(
+          `update form_versions set omb_approval_status = $1, last_verified_at = current_date, updated_at = now() where form_number = $2`,
+          [newOmbStatus, formNumber]
+        );
+        if (currentStatus && currentStatus !== newOmbStatus) {
+          formVersionUpdate = { formNumber, previousStatus: currentStatus, newStatus: newOmbStatus };
+          const { rows: inserted } = await query(
+            `insert into government_updates (source_id, change_summary, previous_value, current_value, severity)
+             values ($1, $2, $3, $4, 'high') returning id`,
+            [
+              source.id,
+              `${formNumber} OMB approval status changed from "${currentStatus}" to "${newOmbStatus}".`,
+              JSON.stringify({ ombApprovalStatus: currentStatus }),
+              JSON.stringify({ ombApprovalStatus: newOmbStatus, ...parsedData })
+            ]
+          );
+          const dedupeKey = `form-version:${formNumber}:${newOmbStatus}:${parsedData.mostRecentIcrRefNumber ?? ''}`;
+          await query(
+            `insert into notifications (notification_type, title, body, dedupe_key, related_entity)
+             values ('form_version_change', $1, $2, $3, $4)
+             on conflict (dedupe_key) do nothing`,
+            [
+              `${formNumber}: OMB status changed`,
+              `${formNumber}'s OMB approval status changed from "${currentStatus}" to "${newOmbStatus}".`,
+              dedupeKey,
+              JSON.stringify({ formNumber, governmentUpdateId: inserted[0]?.id })
+            ]
+          );
+        }
+      }
+    }
+
+    results.push({ source: source.id, status: 'ok', changed: diff.changed, parsingStatus, formVersionUpdate });
   }
 
   await query('insert into audit_logs (actor, action, entity_type, metadata) values ($1,$2,$3,$4)', [

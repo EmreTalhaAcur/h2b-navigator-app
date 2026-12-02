@@ -27,6 +27,11 @@ const GOVERNMENT_SOURCES = [
   { id: 'dol-eta-forms', agency: 'DOL/ETA', title: 'ETA Foreign Labor Forms', url: 'https://www.dol.gov/agencies/eta/foreign-labor/forms', category: 'dol_flag' },
   { id: 'reginfo-eta9141-history', agency: 'OMB/OIRA', title: 'ETA-9141 OMB History (1205-0508)', url: 'https://www.reginfo.gov/public/do/PRAOMBHistory?ombControlNumber=1205-0508', category: 'omb_reginfo' },
   { id: 'reginfo-eta9141-icr', agency: 'OMB/OIRA', title: 'ETA-9141 ICR View', url: 'https://www.reginfo.gov/public/do/PRAViewICR?ref_nbr=202602-1205-002', category: 'omb_reginfo' },
+  // Tracks the whole OMB history for 1205-0509 (ETA-9142B's control number) rather than
+  // one fixed ref_nbr, so a new ICR record appearing is detected on its own instead of
+  // depending on us knowing its reference number in advance (per the monitoring spec's
+  // "don't rely only on the current reference number" requirement).
+  { id: 'reginfo-eta9142b-history', agency: 'OMB/OIRA', title: 'ETA-9142B OMB History (1205-0509)', url: 'https://www.reginfo.gov/public/do/PRAOMBHistory?ombControlNumber=1205-0509', category: 'omb_reginfo' },
   { id: 'uscis-h2b-overview', agency: 'USCIS', title: 'H-2B Non-Agricultural Workers', url: 'https://www.uscis.gov/working-in-the-united-states/temporary-workers/h-2b-non-agricultural-workers', category: 'uscis' },
   { id: 'uscis-cap-count', agency: 'USCIS', title: 'H-2B Cap Count', url: 'https://www.uscis.gov/working-in-the-united-states/temporary-workers/h-2b-non-agricultural-workers/cap-count-for-h-2b-nonimmigrants', category: 'uscis' },
   { id: 'uscis-i129', agency: 'USCIS', title: 'Form I-129', url: 'https://www.uscis.gov/i-129', category: 'uscis' },
@@ -37,20 +42,77 @@ const GOVERNMENT_SOURCES = [
   { id: 'usembassy-tr', agency: 'U.S. Embassy Türkiye', title: 'U.S. Embassy in Türkiye', url: 'https://tr.usembassy.gov/', category: 'other' }
 ];
 
-// Known as of 2026-11-30 research (see docs/source-verification.md). Fields
-// left null are explicitly "not yet verified" rather than guessed.
+// Known as of 2026-12-02 research (see docs/source-verification.md). Every
+// value here was found via a specific cited source during this session —
+// fields left null are explicitly "not yet verified" rather than guessed.
 const FORM_VERSIONS = [
   {
-    form_number: 'ETA-9141', official_name: 'Application for Prevailing Wage Determination',
-    omb_control_number: '1205-0508', omb_approval_status: 'unknown', source_id: 'reginfo-eta9141-history'
+    form_number: 'ETA-9141',
+    official_name: 'Application for Prevailing Wage Determination',
+    omb_control_number: '1205-0508',
+    // Printed expiration (2026-07-31) has passed, but DOL opened a renewal
+    // ICR for this exact control number on 2026-03-24 (Federal Register
+    // doc 2026-05683) — an active renewal in progress, not simply expired.
+    printed_expiration_date: '2026-07-31',
+    omb_approval_status: 'pending_renewal',
+    pdf_url: 'https://www.dol.gov/sites/dolgov/files/ETA/oflc/pdfs/Form%20ETA-9141%20-%20508%20Compliant%20-%20Expires%2007-31-2026.pdf',
+    last_verified_at: '2026-12-02',
+    source_id: 'reginfo-eta9141-history'
   },
-  { form_number: 'ETA-9142B', official_name: 'Application for Temporary Employment Certification', source_id: 'flag-h2b-program' },
-  { form_number: 'I-129', official_name: 'Petition for a Nonimmigrant Worker', source_id: 'uscis-i129' },
   {
-    form_number: 'I-907', official_name: 'Request for Premium Processing Service',
-    last_verified_at: '2026-11-30', source_id: 'uscis-g1055'
+    form_number: 'ETA-9142B',
+    official_name: 'H-2B Application for Temporary Employment Certification',
+    omb_control_number: '1205-0509',
+    // Same situation: printed expiration (2026-06-30) passed, but DOL
+    // published a 60-day comment notice on 2026-03-17 (FR 2026-05204) and
+    // an OMB-submission notice on 2026-06-25 (FR 2026-12759) requesting a
+    // new 3-year approval — an active renewal, not an abandoned form.
+    printed_expiration_date: '2026-06-30',
+    omb_approval_status: 'pending_renewal',
+    pdf_url: 'https://www.dol.gov/sites/dolgov/files/ETA/oflc/pdfs/Form-ETA-9142B-1205-0509.pdf',
+    last_verified_at: '2026-12-02',
+    source_id: 'reginfo-eta9142b-history'
   },
-  { form_number: 'DS-160', official_name: 'Online Nonimmigrant Visa Application', source_id: null }
+  {
+    form_number: 'ETA-9165',
+    official_name: 'H-2B job offer / worksite detail addendum',
+    // No OMB control number confirmed independently for this specific form
+    // number as of this check — honestly left unknown rather than assumed
+    // to share ETA-9142B's 1205-0509 bundle.
+    omb_approval_status: 'unknown',
+    edition_date: '2023-09-14',
+    pdf_url: 'https://www.dol.gov/sites/dolgov/files/ETA/oflc/pdfs/Form-ETA-9165_508-Compliant-09.14.2023-v1.pdf',
+    last_verified_at: '2026-12-02',
+    source_id: 'dol-eta-forms'
+  },
+  {
+    form_number: 'I-129',
+    official_name: 'Petition for a Nonimmigrant Worker',
+    // Edition 09/09/26 became mandatory 2026-11-09; the prior 02/27/26
+    // edition is now rejected. Tied to a DHS fee rule (9-11 Response and
+    // Biometric Entry-Exit Fee, effective 2026-09-09) that is documented
+    // as applying to H-1B/L-1 — no H-2B-specific fee change was found, so
+    // that part is left unclaimed rather than assumed.
+    edition_date: '2026-09-09',
+    omb_approval_status: 'unknown',
+    last_verified_at: '2026-12-02',
+    source_id: 'uscis-i129'
+  },
+  {
+    form_number: 'I-907',
+    official_name: 'Request for Premium Processing Service',
+    edition_date: '2024-04-01',
+    omb_approval_status: 'unknown',
+    last_verified_at: '2026-12-02',
+    source_id: 'uscis-g1055'
+  },
+  {
+    form_number: 'DS-160',
+    official_name: 'Online Nonimmigrant Visa Application',
+    // Web-based application, not a versioned PDF — there is no "edition
+    // date" to track the way the other forms have one.
+    source_id: null
+  }
 ];
 
 async function main() {
@@ -68,16 +130,25 @@ async function main() {
 
   for (const f of FORM_VERSIONS) {
     await client.query(
-      `insert into form_versions (form_number, official_name, omb_control_number, omb_approval_status, last_verified_at, source_id)
-       values ($1, $2, $3, $4, $5, $6)
+      `insert into form_versions (
+         form_number, official_name, omb_control_number, omb_approval_status,
+         edition_date, printed_expiration_date, pdf_url, last_verified_at, source_id
+       )
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
        on conflict (form_number) do update set
          official_name = excluded.official_name,
          omb_control_number = coalesce(excluded.omb_control_number, form_versions.omb_control_number),
          omb_approval_status = coalesce(excluded.omb_approval_status, form_versions.omb_approval_status),
+         edition_date = coalesce(excluded.edition_date, form_versions.edition_date),
+         printed_expiration_date = coalesce(excluded.printed_expiration_date, form_versions.printed_expiration_date),
+         pdf_url = coalesce(excluded.pdf_url, form_versions.pdf_url),
          last_verified_at = coalesce(excluded.last_verified_at, form_versions.last_verified_at),
          source_id = coalesce(excluded.source_id, form_versions.source_id),
          updated_at = now()`,
-      [f.form_number, f.official_name, f.omb_control_number ?? null, f.omb_approval_status ?? 'unknown', f.last_verified_at ?? null, f.source_id]
+      [
+        f.form_number, f.official_name, f.omb_control_number ?? null, f.omb_approval_status ?? 'unknown',
+        f.edition_date ?? null, f.printed_expiration_date ?? null, f.pdf_url ?? null, f.last_verified_at ?? null, f.source_id
+      ]
     );
   }
   console.log(`Seeded ${FORM_VERSIONS.length} form_versions.`);

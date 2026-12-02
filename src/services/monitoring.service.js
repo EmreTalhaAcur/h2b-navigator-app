@@ -69,8 +69,48 @@ const PARSERS = {
     const result = {};
     if (monthMatch) result.mostRecentReportingMonthMentioned = monthMatch[0];
     return Object.keys(result).length > 0 ? result : null;
-  }
+  },
+  'reginfo-eta9141-history': (text) => parseOmbHistoryPage(text),
+  'reginfo-eta9142b-history': (text) => parseOmbHistoryPage(text)
 };
+
+/**
+ * reginfo.gov's "OMB Control Number History" pages list ICR entries as
+ * plain rows in reading order: ICR ref number, request type, date received
+ * by OIRA, then (once concluded) a conclusion date and conclusion action.
+ * The most recent entry is first. If it has only one date, it's still
+ * pending at OIRA; two dates means it has been concluded, and the text
+ * right after the second date is the conclusion action (e.g. "Approved
+ * without change"). This was written against real captured text from
+ * https://www.reginfo.gov/public/do/PRAOMBHistory?ombControlNumber=1205-0508
+ * (see tests/unit/monitoring.test.js for that exact fixture), not a guess.
+ */
+function parseOmbHistoryPage(text) {
+  const refMatches = [...text.matchAll(/\d{6}-\d{4}-\d{3}/g)];
+  if (refMatches.length === 0) return null;
+
+  const startIdx = refMatches[0].index;
+  const endIdx = refMatches.length > 1 ? refMatches[1].index : text.indexOf('Something went wrong', startIdx);
+  const entryText = text.slice(startIdx, endIdx > startIdx ? endIdx : text.length);
+
+  const dateMatches = [...entryText.matchAll(/\d{2}\/\d{2}\/\d{4}/g)];
+  const result = { mostRecentIcrRefNumber: refMatches[0][0] };
+
+  if (dateMatches.length >= 2) {
+    result.status = 'concluded';
+    result.dateReceivedByOira = dateMatches[0][0];
+    result.conclusionDate = dateMatches[1][0];
+    const afterConclusionDate = entryText.slice(entryText.indexOf(dateMatches[1][0]) + dateMatches[1][0].length).trim();
+    if (afterConclusionDate) result.conclusionAction = afterConclusionDate.slice(0, 80).trim();
+  } else if (dateMatches.length === 1) {
+    result.status = 'pending';
+    result.dateReceivedByOira = dateMatches[0][0];
+  } else {
+    return null; // Unexpected shape — don't guess.
+  }
+
+  return result;
+}
 
 export function parseSourceContent(sourceId, visibleText) {
   const parser = PARSERS[sourceId];

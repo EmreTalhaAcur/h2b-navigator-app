@@ -26,10 +26,21 @@ export const governmentForms = [
     name: 'Application for Temporary Employment Certification (H-2B)',
     agency: 'U.S. Department of Labor',
     responsibleParty: 'employer',
-    purpose: 'Requests DOL temporary labor certification.',
+    purpose: 'Requests DOL temporary labor certification. Filed together with Appendices A-D and, where applicable, the H-2B Seafood Industry Attestation (Form ETA-9142-B-CAA-10, under Section 105 of Division G, Title I of the Further Consolidated Appropriations Act, 2024).',
     whenRequired: 'Within the ordinary 90-to-75-day filing window before the date of need.',
     portalUrl: 'https://flag.dol.gov/programs/h-2b',
     relatedStage: 'stage_6_tlc_filing',
+    type: 'employer_filed'
+  },
+  {
+    formNumber: 'ETA-9165',
+    name: 'H-2B Agricultural Clearance Order Addendum (job/worksite detail form)',
+    agency: 'U.S. Department of Labor',
+    responsibleParty: 'employer',
+    purpose: 'Supplementary H-2B job-offer/worksite detail form filed alongside the job order.',
+    whenRequired: 'Together with the job order, before ETA-9142B filing.',
+    portalUrl: 'https://www.dol.gov/agencies/eta/foreign-labor/forms',
+    relatedStage: 'stage_5_job_order',
     type: 'employer_filed'
   },
   {

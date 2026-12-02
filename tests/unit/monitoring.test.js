@@ -54,6 +54,43 @@ describe('parseSourceContent', () => {
     const result = parseSourceContent('uscis-g1055', 'The premium processing fee for H-2B petitions is $1,780.');
     expect(result.parsedData.premiumProcessingFeeMentioned).toBe('$1,780');
   });
+
+  // Real text actually captured by the live monitoring cron from
+  // https://www.reginfo.gov/public/do/PRAOMBHistory?ombControlNumber=1205-0508
+  // on 2026-12-02 — not an invented fixture.
+  const REAL_OMB_HISTORY_EXCERPT =
+    'OMB Control Number History Skip to main content An official website of the United States government ' +
+    "The .gov means it's official. Federal government websites often end in .gov or .mil. Before sharing " +
+    "sensitive information, make sure you're on a federal government site. The site is secure. The https:// " +
+    'ensures that you are connecting to the official website and that any information you provide is encrypted ' +
+    'and transmitted securely. Search: Agenda Reg Review ICR This script is used to sort table data. ' +
+    'OMB Control Number History OMB Control Number: 1205-0508 ICR Ref. No. Request Type Date Received By OIRA ' +
+    'Conclusion Date Conclusion Action 202602-1205-002 Extension without change of a currently approved ' +
+    'collection 07/23/2026 202408-1205-004 Revision of a currently approved collection 11/18/2024 03/14/2025 ' +
+    'Comment filed on proposed rule and continue 202208-1205-005 Revision of a currently approved collection ' +
+    '09/08/2022 07/24/2023 Approved without change Something went wrong when downloading this file.';
+
+  it('reginfo OMB history: the most recent ICR with only one date is reported as pending', () => {
+    const result = parseSourceContent('reginfo-eta9141-history', REAL_OMB_HISTORY_EXCERPT);
+    expect(result.parsingStatus).toBe('partial');
+    expect(result.parsedData.mostRecentIcrRefNumber).toBe('202602-1205-002');
+    expect(result.parsedData.status).toBe('pending');
+    expect(result.parsedData.dateReceivedByOira).toBe('07/23/2026');
+  });
+
+  it('reginfo OMB history: an older, concluded ICR with two dates is reported as concluded with its action', () => {
+    // Simulate checking the *second* entry by slicing the text to start there.
+    const secondEntryOnward = REAL_OMB_HISTORY_EXCERPT.slice(REAL_OMB_HISTORY_EXCERPT.indexOf('202408-1205-004'));
+    const result = parseSourceContent('reginfo-eta9142b-history', secondEntryOnward);
+    expect(result.parsedData.status).toBe('concluded');
+    expect(result.parsedData.conclusionDate).toBe('03/14/2025');
+    expect(result.parsedData.conclusionAction).toMatch(/Comment filed on proposed rule/);
+  });
+
+  it('reginfo OMB history: returns unparsed rather than guessing when no ICR ref number pattern is found', () => {
+    const result = parseSourceContent('reginfo-eta9141-history', 'This page has no ICR table at all.');
+    expect(result.parsingStatus).toBe('unparsed');
+  });
 });
 
 describe('diffSnapshots', () => {
