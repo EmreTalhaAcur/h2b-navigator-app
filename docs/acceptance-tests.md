@@ -1,5 +1,15 @@
 # Acceptance Tests / Definition of Done — Status
 
+> **This is a historical snapshot from the 2026-11-30 build, before the
+> single-user pivot and the V2/PDF-filling work.** Several rows below are
+> now stale (e.g. Supabase/RLS was removed entirely, authentication was
+> deliberately dropped rather than left unfinished, and a Dashboard +
+> 5-form PDF-filling system now exist that didn't when this was written).
+> Left in place as a record of what that specific build actually did —
+> for current status, see `AGENTS.md`'s "Pivot"/"V2 pivot" notes,
+> `V2_STATUS_REPORT.md`, `UNRESOLVED_QUESTIONS.md`, and
+> `docs/government-pdf-filling.md`.
+
 Honest status against the master spec's Definition of Done (section 45) and
 testing requirements (section 40), as of this build (2026-11-30). ✅ = done
 and verified in this session. 🟡 = designed/partially done. ⬜ = not done.
