@@ -42,7 +42,10 @@ export function renderFormsLibraryPage(mountEl) {
             form.pdfUrl
               ? h('a', { href: form.pdfUrl, target: '_blank', rel: 'noopener', class: 'btn btn-primary' }, 'Download PDF')
               : h('span', { class: 'badge badge-neutral' }, 'No downloadable PDF'),
-            h('a', { href: `#/roadmap/${form.relatedStage}` }, 'See related roadmap stage →')
+            h('a', { href: `#/roadmap/${form.relatedStage}` }, 'See related roadmap stage →'),
+            form.formNumber === 'ETA-9141'
+              ? h('a', { href: '#/eta9141-workspace', class: 'btn btn-accent' }, 'Fill this form in H2B Navigator →')
+              : null
           ])
         ])
       );

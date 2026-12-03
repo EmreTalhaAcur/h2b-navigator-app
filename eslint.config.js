@@ -19,7 +19,8 @@ export default [
         TextEncoder: 'readonly',
         AbortController: 'readonly',
         setTimeout: 'readonly',
-        clearTimeout: 'readonly'
+        clearTimeout: 'readonly',
+        URL: 'readonly'
       }
     },
     rules: {
@@ -34,7 +35,8 @@ export default [
         process: 'readonly',
         require: 'readonly',
         module: 'readonly',
-        __dirname: 'readonly'
+        __dirname: 'readonly',
+        Buffer: 'readonly'
       }
     }
   }

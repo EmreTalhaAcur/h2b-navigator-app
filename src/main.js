@@ -9,6 +9,7 @@ import { renderEligibilityCheckerPage } from './pages/public/eligibility-checker
 import { renderRoadmapListPage } from './pages/public/roadmap-list.js';
 import { renderStageDetailPage } from './pages/public/stage-detail.js';
 import { renderFormsLibraryPage } from './pages/public/forms-library.js';
+import { renderEta9141WorkspacePage } from './pages/public/eta9141-workspace.js';
 import { renderCapInfoPage } from './pages/public/cap-info.js';
 import { renderProcessingTimesPage } from './pages/public/processing-times.js';
 import { renderWorkerRightsPage } from './pages/public/worker-rights.js';
@@ -37,6 +38,7 @@ registerRoute('/timeline-calculator', renderTimelineCalculatorPage);
 registerRoute('/eligibility-checker', renderEligibilityCheckerPage);
 registerRoute('/cap-info', renderCapInfoPage);
 registerRoute('/forms-library', renderFormsLibraryPage);
+registerRoute('/eta9141-workspace', renderEta9141WorkspacePage);
 registerRoute('/government-updates', renderGovernmentUpdatesPage);
 registerRoute('/form-version-center', renderFormVersionCenterPage);
 registerRoute('/daily-reports', renderDailyReportsPage);

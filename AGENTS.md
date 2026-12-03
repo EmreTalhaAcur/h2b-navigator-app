@@ -61,6 +61,22 @@ reintroduce the dropped multi-tenant/auth model, the scope was split:
   deployed, and no longer matches this architecture. Do not resurrect it
   from git history without a deliberate decision to do so.
 
+## PDF form filling (2026-12-03)
+
+The owner explicitly asked to reverse the original spec's "never auto-fill
+the official form" instruction, scoped to: fill the real government PDF's
+text fields with user data and hand back a download — never auto-submit
+anything. See `docs/eta9141-pdf-filling.md` for the full design, including
+why a Vercel Blob cache of the PDF exists (DOL's WAF blocks every request
+to that PDF's URL from Vercel's IPs — confirmed, not a User-Agent issue —
+so live fetch is tried first but will currently always fall through to the
+cache). Checkboxes/radio groups are deliberately never auto-filled; only
+unambiguous text fields and the Agent/Attorney toggle are. If this pattern
+is extended to another form (I-129, etc.), follow the same approach: fetch
+the real PDF, dump its exact AcroForm field names with pdf-lib, map only
+the fields you're confident about, and verify zero skipped fields in a
+real end-to-end run before considering it done.
+
 ## What this project is
 
 H2B Navigator is a bilingual (English/Turkish) web platform with two halves:
