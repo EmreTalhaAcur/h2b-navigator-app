@@ -5,7 +5,9 @@ import { governmentForms } from '../../data/forms.js';
 const FILLABLE_FORM_ROUTES = {
   'ETA-9141': '/eta9141-workspace',
   'ETA-9142B': '/eta9142b-workspace',
-  'ETA-9165': '/eta9165-workspace'
+  'ETA-9165': '/eta9165-workspace',
+  'I-129': '/i129-workspace',
+  'I-907': '/i907-workspace'
 };
 
 const TYPE_LABEL = {

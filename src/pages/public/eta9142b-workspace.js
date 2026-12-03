@@ -7,7 +7,7 @@ export function renderEta9142bWorkspacePage(mountEl) {
   renderGovernmentFormWorkspace(mountEl, {
     sections: ETA9142B_SECTIONS,
     draftService: eta9142bDraft,
-    apiPath: '/api/eta9142b/fill-pdf',
+    apiPath: '/api/fill-pdf?form=eta9142b',
     titleEn: 'ETA-9142B Workspace',
     titleTr: 'ETA-9142B Hazırlık',
     checkboxReminderCount: CHECKBOX_REMINDERS.length,

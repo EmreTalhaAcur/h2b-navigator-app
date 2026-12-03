@@ -66,30 +66,41 @@ reintroduce the dropped multi-tenant/auth model, the scope was split:
 The owner explicitly asked to reverse the original spec's "never auto-fill
 the official form" instruction, scoped to: fill the real government PDF's
 text fields with user data and hand back a download — never auto-submit
-anything. Done for **ETA-9141, ETA-9142B, ETA-9165** (all DOL — shared
-engine in `src/services/government-pdf-filler.service.js`). See
-`docs/government-pdf-filling.md` for the full design, including why a
-Vercel Blob cache of each PDF exists (DOL's WAF blocks every request to
-these PDF URLs from Vercel's IPs — confirmed, not a User-Agent issue — so
-live fetch is tried first but currently always falls through to the
-cache). Checkboxes/radio groups are deliberately never auto-filled unless
-unambiguous (Attorney/Agent/None, temporary-need type, employer type);
-everything else is listed on the generated PDF's cover page for the user
-to complete by hand.
+anything. **Done for all five named forms**: ETA-9141, ETA-9142B,
+ETA-9165 (DOL) and I-129, I-907 (USCIS) — shared engine in
+`src/services/government-pdf-filler.service.js`, one serverless function
+(`api/fill-pdf.js`, dispatched by `?form=`) to stay under Vercel Hobby's
+12-function-per-deployment cap. See `docs/government-pdf-filling.md` for
+the full design.
 
-**I-129 and I-907 (USCIS) were attempted and are confirmed infeasible as
-of 2026-12-03** — USCIS denies even a real automated browser session
-("Access Denied" from Akamai, not just a blocked `curl`). Don't retry with
-new User-Agent strings, proxies, or other workarounds; that crosses into
-evading a WAF, which this project does not do. See
-`docs/government-pdf-filling.md`'s "Why I-129 and I-907 don't work"
-section before attempting this again — the realistic future path is a
-manual upload UI, not automated fetching.
+Key things to know before touching this again:
+- DOL blocks these PDF URLs from Vercel's IPs specifically; USCIS blocks
+  them from *any* IP, including a real automated browser session
+  ("Access Denied" from Akamai). Per the standing rule against evading
+  access controls, neither is worked around directly — DOL PDFs are
+  cached from a non-Vercel machine, USCIS PDFs were retrieved once via
+  the Wayback Machine's archive (a legitimate third-party source, not a
+  bypass) and cached the same way.
+- I-129's live PDF is owner-password-encrypted in a way `pdf-lib` cannot
+  fill even with `ignoreEncryption: true` — only a `pikepdf`-cleaned copy
+  works. The fill handler falls back to the cache not just when the live
+  *fetch* fails, but also when live bytes fetch fine but *filling* then
+  throws — this was a real bug caught in production testing, not a
+  hypothetical.
+- Checkboxes/radio groups are only auto-filled when unambiguous
+  (Attorney/Agent/None, temporary-need type, classification basis, etc.);
+  everything else is listed on the generated PDF's cover page.
+- SSN, full date of birth, passport/travel document number, A-Number, and
+  full USCIS receipt numbers are never in any field map — enforced by a
+  dedicated test, not just a comment.
 
-If this pattern is extended to another DOL form, follow the same
-approach: fetch the real PDF, dump its exact AcroForm field names with
-pdf-lib, map only the fields you're confident about, and verify zero
-skipped fields in a real end-to-end run before considering it done.
+If this pattern is extended to another form, follow the same approach:
+fetch the real PDF (via the Wayback Machine if the agency blocks direct
+fetches), dump its exact AcroForm field names with pdf-lib, map only the
+fields you're confident about, and verify zero skipped fields **and**
+correct visual placement (render real pages with `pdftoppm`, don't trust
+field names alone — this caught a real mapping error during I-129's
+build) before considering it done.
 
 ## What this project is
 

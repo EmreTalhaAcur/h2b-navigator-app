@@ -26,9 +26,10 @@ import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
  */
 export async function fillGovernmentPdf(pdfBytes, draftData = {}, config) {
   const { textFieldMap, fanoutGroups = {}, checkboxGroups = [], coverTitle, checkboxReminders = [] } = config;
-  const pdf = await PDFDocument.load(pdfBytes);
+  const pdf = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
   const form = pdf.getForm();
   const skippedFields = [];
+  const touchedFields = [];
 
   function setText(fieldName, value) {
     if (value === undefined || value === null || value === '') return;
@@ -36,6 +37,7 @@ export async function fillGovernmentPdf(pdfBytes, draftData = {}, config) {
       const field = form.getTextField(fieldName);
       field.setFontSize(10); // several of these forms default to auto-sizing, which can render long text absurdly large
       field.setText(String(value));
+      touchedFields.push(field);
     } catch {
       skippedFields.push(fieldName);
     }
@@ -46,6 +48,7 @@ export async function fillGovernmentPdf(pdfBytes, draftData = {}, config) {
       const box = form.getCheckBox(fieldName);
       if (checked) box.check();
       else box.uncheck();
+      touchedFields.push(box);
     } catch {
       skippedFields.push(fieldName);
     }
@@ -75,7 +78,28 @@ export async function fillGovernmentPdf(pdfBytes, draftData = {}, config) {
 
   await addCoverPage(pdf, coverTitle, checkboxReminders);
 
-  const bytes = await pdf.save();
+  // Only regenerate appearances for the fields we actually touched, then
+  // save with updateFieldAppearances:false. Some government PDFs (e.g.
+  // USCIS's XFA-hybrid I-129) have unrelated fields — ones we never set —
+  // that pdf-lib's blanket updateFieldAppearances() cannot read (observed:
+  // a "rich text field" it doesn't support) and would throw on. Updating
+  // only what we touched avoids that without needing to know in advance
+  // which untouched fields are landmines.
+  if (touchedFields.length > 0) {
+    const font = await pdf.embedFont(StandardFonts.Helvetica);
+    for (const field of touchedFields) {
+      try {
+        field.updateAppearances(font);
+      } catch {
+        // If even the field we touched can't get an appearance stream,
+        // leave it as-is rather than failing the whole document — the
+        // value is still set, most viewers will still show it via
+        // NeedAppearances fallback.
+      }
+    }
+  }
+
+  const bytes = await pdf.save({ updateFieldAppearances: false });
   return { bytes, skippedFields };
 }
 
