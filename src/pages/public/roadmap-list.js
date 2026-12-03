@@ -44,6 +44,8 @@ export function renderRoadmapListPage(mountEl) {
         h('li', {}, h('a', { href: '#/processing-times' }, 'Processing Times')),
         h('li', {}, h('a', { href: '#/eligibility-checker' }, 'Eligibility Checker')),
         h('li', {}, h('a', { href: '#/eta9141-workspace' }, 'ETA-9141 Preparation Workspace (fill the real PDF)')),
+        h('li', {}, h('a', { href: '#/eta9142b-workspace' }, 'ETA-9142B Preparation Workspace (fill the real PDF)')),
+        h('li', {}, h('a', { href: '#/eta9165-workspace' }, 'ETA-9165 Preparation Workspace (fill the real PDF, only if using a private wage survey)')),
         h('li', {}, h('a', { href: '#/government-updates' }, 'Government Updates (live monitoring)')),
         h('li', {}, h('a', { href: '#/form-version-center' }, 'Form Version Center')),
         h('li', {}, h('a', { href: '#/daily-reports' }, 'Daily Reports'))

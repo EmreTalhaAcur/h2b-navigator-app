@@ -66,16 +66,30 @@ reintroduce the dropped multi-tenant/auth model, the scope was split:
 The owner explicitly asked to reverse the original spec's "never auto-fill
 the official form" instruction, scoped to: fill the real government PDF's
 text fields with user data and hand back a download — never auto-submit
-anything. See `docs/eta9141-pdf-filling.md` for the full design, including
-why a Vercel Blob cache of the PDF exists (DOL's WAF blocks every request
-to that PDF's URL from Vercel's IPs — confirmed, not a User-Agent issue —
-so live fetch is tried first but will currently always fall through to the
-cache). Checkboxes/radio groups are deliberately never auto-filled; only
-unambiguous text fields and the Agent/Attorney toggle are. If this pattern
-is extended to another form (I-129, etc.), follow the same approach: fetch
-the real PDF, dump its exact AcroForm field names with pdf-lib, map only
-the fields you're confident about, and verify zero skipped fields in a
-real end-to-end run before considering it done.
+anything. Done for **ETA-9141, ETA-9142B, ETA-9165** (all DOL — shared
+engine in `src/services/government-pdf-filler.service.js`). See
+`docs/government-pdf-filling.md` for the full design, including why a
+Vercel Blob cache of each PDF exists (DOL's WAF blocks every request to
+these PDF URLs from Vercel's IPs — confirmed, not a User-Agent issue — so
+live fetch is tried first but currently always falls through to the
+cache). Checkboxes/radio groups are deliberately never auto-filled unless
+unambiguous (Attorney/Agent/None, temporary-need type, employer type);
+everything else is listed on the generated PDF's cover page for the user
+to complete by hand.
+
+**I-129 and I-907 (USCIS) were attempted and are confirmed infeasible as
+of 2026-12-03** — USCIS denies even a real automated browser session
+("Access Denied" from Akamai, not just a blocked `curl`). Don't retry with
+new User-Agent strings, proxies, or other workarounds; that crosses into
+evading a WAF, which this project does not do. See
+`docs/government-pdf-filling.md`'s "Why I-129 and I-907 don't work"
+section before attempting this again — the realistic future path is a
+manual upload UI, not automated fetching.
+
+If this pattern is extended to another DOL form, follow the same
+approach: fetch the real PDF, dump its exact AcroForm field names with
+pdf-lib, map only the fields you're confident about, and verify zero
+skipped fields in a real end-to-end run before considering it done.
 
 ## What this project is
 

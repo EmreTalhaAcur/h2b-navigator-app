@@ -20,9 +20,13 @@
 import pg from 'pg';
 import { put } from '@vercel/blob';
 import { PDF_URL as ETA9141_PDF_URL } from '../src/data/eta9141-field-map.js';
+import { PDF_URL as ETA9142B_PDF_URL } from '../src/data/eta9142b-field-map.js';
+import { PDF_URL as ETA9165_PDF_URL } from '../src/data/eta9165-field-map.js';
 
 const SOURCES = {
-  'ETA-9141': { url: ETA9141_PDF_URL, blobPath: 'government-forms/eta-9141.pdf' }
+  'ETA-9141': { url: ETA9141_PDF_URL, blobPath: 'government-forms/eta-9141.pdf' },
+  'ETA-9142B': { url: ETA9142B_PDF_URL, blobPath: 'government-forms/eta-9142b.pdf' },
+  'ETA-9165': { url: ETA9165_PDF_URL, blobPath: 'government-forms/eta-9165.pdf' }
 };
 
 const formNumber = process.argv[2];

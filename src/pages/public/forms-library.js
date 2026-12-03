@@ -2,6 +2,12 @@ import { h } from '../../utils/dom.js';
 import { renderPublicLayout } from '../../layouts/public-layout.js';
 import { governmentForms } from '../../data/forms.js';
 
+const FILLABLE_FORM_ROUTES = {
+  'ETA-9141': '/eta9141-workspace',
+  'ETA-9142B': '/eta9142b-workspace',
+  'ETA-9165': '/eta9165-workspace'
+};
+
 const TYPE_LABEL = {
   employer_filed: 'Form employers complete',
   worker_filed: 'Form workers complete',
@@ -43,8 +49,8 @@ export function renderFormsLibraryPage(mountEl) {
               ? h('a', { href: form.pdfUrl, target: '_blank', rel: 'noopener', class: 'btn btn-primary' }, 'Download PDF')
               : h('span', { class: 'badge badge-neutral' }, 'No downloadable PDF'),
             h('a', { href: `#/roadmap/${form.relatedStage}` }, 'See related roadmap stage →'),
-            form.formNumber === 'ETA-9141'
-              ? h('a', { href: '#/eta9141-workspace', class: 'btn btn-accent' }, 'Fill this form in H2B Navigator →')
+            FILLABLE_FORM_ROUTES[form.formNumber]
+              ? h('a', { href: `#${FILLABLE_FORM_ROUTES[form.formNumber]}`, class: 'btn btn-accent' }, 'Fill this form in H2B Navigator →')
               : null
           ])
         ])
